@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# zsh/prompt.dev.zsh (開発版) の内容を zsh/prompt.zsh (安定版) へ反映する。
+# DEV-ONLY マーカ行と先頭の空行は取り除く。反映後は差分を表示するだけで
+# コミットはしない。内容を確認してから自分で commit すること。
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+dev="$repo_root/zsh/prompt.dev.zsh"
+stable="$repo_root/zsh/prompt.zsh"
+
+[[ -r "$dev" ]] || { echo "error: $dev が見つからない" >&2; exit 1; }
+
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+
+# 1) 先頭の DEV-ONLY ブロック (マーカ行のみに一致) を削除  2) 先頭の空行を削除
+sed '/^# <<<DEV-ONLY$/,/^# DEV-ONLY>>>$/d' "$dev" | sed '/./,$!d' > "$tmp"
+
+if cmp -s "$tmp" "$stable"; then
+    echo "変更なし: zsh/prompt.zsh は既に開発版と同じ内容"
+    exit 0
+fi
+
+cp "$tmp" "$stable"
+echo "zsh/prompt.dev.zsh -> zsh/prompt.zsh に反映しました"
+echo
+git -C "$repo_root" --no-pager diff -- zsh/prompt.zsh || true
+echo
+echo "内容を確認して commit してください:"
+echo "  git -C \"$repo_root\" add zsh/prompt.zsh && git -C \"$repo_root\" commit"
