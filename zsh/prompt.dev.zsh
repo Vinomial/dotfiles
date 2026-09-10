@@ -9,9 +9,8 @@
 
 # zsh プロンプト設定 (v1)
 #
-# 2 行構成:
-#   1 行目 = 情報 (パス / git)、右端 (RPROMPT) に 実行時間 + 現在時刻
-#   2 行目 = 入力記号 ❯ (成功=緑 / 失敗=赤 / root=#)
+# 1 行:  <パス> <branch><flags>  [✘ <code>]  ❯
+#   ❯ の色 = 成功:緑 / 失敗:赤 / root:#。右端 (RPROMPT) = 実行時間(下限超) + 現在時刻
 #
 # 調整用の変数 (source 前 or ここで設定):
 #   _PROMPT_CMD_TIME_MIN  実行時間を出す下限秒数            (既定 2)
@@ -132,9 +131,8 @@ if [[ -z ${precmd_functions[(r)_prompt_precmd]} ]]; then
     precmd_functions+=(_prompt_precmd)
 fi
 
-# --- プロンプト本体 (2 行) --------------------------------------
-PROMPT='${_prompt_host}%F{blue}${_prompt_pwd}%f${_prompt_git}
-${_prompt_status}${_prompt_sym} '
+# --- プロンプト本体 (1 行) --------------------------------------
+PROMPT='${_prompt_host}%F{blue}${_prompt_pwd}%f${_prompt_git} ${_prompt_status}${_prompt_sym} '
 
 # 右側: 実行時間 (下限超のみ) + 現在時刻
 RPROMPT='${_prompt_rtime}%F{242}%*%f'
