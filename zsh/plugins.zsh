@@ -1,0 +1,67 @@
+# zsh 入力補助プラグイン
+#
+# ~/.zshrc の (oh-my-zsh.sh より後の) 末尾で source する:
+#   source "$HOME/Github/personal/dotfiles/zsh/plugins.zsh"
+#
+# 本体は git submodule (zsh/vendor/*)。初回は:
+#   git submodule update --init --recursive
+#   ./bin/install-fzf            # fzf バイナリの取得
+#
+# 読み込み順は各プラグインの推奨に従う:
+#   fzf → fzf-tab → autosuggestions → syntax-highlighting → history-substring-search
+
+(( ${+_ZSH_PLUGINS_LOADED} )) && return
+_ZSH_PLUGINS_LOADED=1
+
+_zp_dir=${0:A:h}/vendor
+_zp_missing=()
+_zp_have() { [[ -r $1 ]] || { _zp_missing+=("${1:t}"); return 1; }; }
+
+# --- fzf (バイナリ + 補完 + キーバインド) -----------------------
+if [[ -x $_zp_dir/fzf/bin/fzf ]]; then
+    path=($_zp_dir/fzf/bin $path)
+fi
+if (( $+commands[fzf] )); then
+    export FZF_DEFAULT_OPTS='--height 40% --layout=reverse --border --info=inline'
+    _zp_have $_zp_dir/fzf/shell/completion.zsh   && source $_zp_dir/fzf/shell/completion.zsh
+    _zp_have $_zp_dir/fzf/shell/key-bindings.zsh && source $_zp_dir/fzf/shell/key-bindings.zsh
+else
+    _zp_missing+=("fzf(binary)")
+fi
+
+# --- fzf-tab (Tab 補完を fzf UI に) ----------------------------
+# compinit の後、compdef を呼ぶプラグインの後、下の 2 つより前に読む
+if _zp_have $_zp_dir/fzf-tab/fzf-tab.plugin.zsh; then
+    source $_zp_dir/fzf-tab/fzf-tab.plugin.zsh
+    zstyle ':fzf-tab:*' switch-group ',' '.'
+    zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls -1 --color=always -- $realpath'
+fi
+
+# --- zsh-autosuggestions (予測補完) ---------------------------
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=242'
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+if _zp_have $_zp_dir/zsh-autosuggestions/zsh-autosuggestions.zsh; then
+    source $_zp_dir/zsh-autosuggestions/zsh-autosuggestions.zsh
+fi
+
+# --- zsh-syntax-highlighting (末尾付近で) --------------------
+if _zp_have $_zp_dir/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; then
+    source $_zp_dir/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+fi
+
+# --- zsh-history-substring-search (↑ で部分一致履歴) ----------
+# syntax-highlighting より後に読む (公式推奨)
+if _zp_have $_zp_dir/zsh-history-substring-search/zsh-history-substring-search.zsh; then
+    source $_zp_dir/zsh-history-substring-search/zsh-history-substring-search.zsh
+    bindkey "${terminfo[kcuu1]:-^[[A}" history-substring-search-up
+    bindkey "${terminfo[kcud1]:-^[[B}" history-substring-search-down
+    bindkey '^[[A' history-substring-search-up
+    bindkey '^[[B' history-substring-search-down
+fi
+
+if (( ${#_zp_missing} )); then
+    print -u2 "zsh/plugins.zsh: 未取得 -> ${_zp_missing[*]}"
+    print -u2 "  git submodule update --init --recursive && ./bin/install-fzf"
+fi
+unset _zp_dir _zp_missing
+unfunction _zp_have

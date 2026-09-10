@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# fzf submodule のバージョンに合わせて Linux バイナリを取得し
+# zsh/vendor/fzf/bin/fzf に置く (fzf の .gitignore で追跡対象外)。
+# junegunn/fzf 同梱の ./install --bin と同等のことを、URL を明示して行う。
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+fzf_dir="$repo_root/zsh/vendor/fzf"
+
+[[ -d "$fzf_dir/.git" || -f "$fzf_dir/.git" ]] || {
+    echo "error: $fzf_dir が無い。先に git submodule update --init --recursive" >&2
+    exit 1
+}
+
+ver="$(cd "$fzf_dir" && git describe --tags --abbrev=0 | sed 's/^v//')"
+
+case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64)  asset="fzf-${ver}-linux_amd64.tar.gz" ;;
+    Linux-aarch64) asset="fzf-${ver}-linux_arm64.tar.gz" ;;
+    Darwin-arm64)  asset="fzf-${ver}-darwin_arm64.tar.gz" ;;
+    Darwin-x86_64) asset="fzf-${ver}-darwin_amd64.tar.gz" ;;
+    *) echo "error: 未対応の環境 $(uname -s)-$(uname -m)。手動で $fzf_dir/bin/fzf を用意して" >&2; exit 1 ;;
+esac
+
+url="https://github.com/junegunn/fzf/releases/download/v${ver}/${asset}"
+echo "downloading $url"
+mkdir -p "$fzf_dir/bin"
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+curl -fsSL -o "$tmp" "$url"
+tar -xzf "$tmp" -C "$fzf_dir/bin"
+chmod +x "$fzf_dir/bin/fzf"
+"$fzf_dir/bin/fzf" --version
+echo "-> $fzf_dir/bin/fzf"
