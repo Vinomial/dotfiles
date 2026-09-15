@@ -38,8 +38,10 @@ if _zp_have $_zp_dir/fzf-tab/fzf-tab.plugin.zsh; then
 fi
 
 # --- zsh-autosuggestions (予測補完) ---------------------------
+# strategy=completion: 履歴からの推測ではなく、Tab を押したときに出る
+# 補完候補の先頭を使う (cd なら実在するディレクトリ名になる)。非同期実行。
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=242'
-ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+ZSH_AUTOSUGGEST_STRATEGY=(completion)
 if _zp_have $_zp_dir/zsh-autosuggestions/zsh-autosuggestions.zsh; then
     source $_zp_dir/zsh-autosuggestions/zsh-autosuggestions.zsh
 fi
