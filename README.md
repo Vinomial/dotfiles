@@ -32,6 +32,7 @@ dotfiles/
     │   ├── aliases.zsh       （エイリアス）
     │   ├── git-fzf.zsh       （gsw / ga / gcode / glf）
     │   ├── jump.zsh          （zoxide: z / zi / c / ci、Ctrl-G / Ctrl-O、cdw、自動 ls）
+    │   ├── nav.zsh           （Ctrl-N / nav: 矢印キーでフォルダをたどる）
     │   ├── options.zsh       （履歴・補完の設定）
     │   ├── projects.zsh      （gcl: クローンして VS Code で開く）
     │   ├── prompt.zsh        （prompt-devswitch.zsh を読み込む入口）
@@ -103,7 +104,7 @@ exec zsh
 | zsh-autosuggestions | 入力中に履歴からの予測を薄字で表示 | `→` / `End` で確定 |
 | zsh-syntax-highlighting | コマンドラインを色付け（未知コマンドは赤） | — |
 | zsh-history-substring-search | 部分文字列を含む履歴を遡る | 入力途中で `↑` / `↓` |
-| fzf-tab | Tab 補完を fzf のあいまい検索 UI に | `Tab`、`,`/`.` でグループ切替 |
+| fzf-tab | Tab 補完を fzf のあいまい検索 UI に | `Tab`、`→` で確定して続きを補完、`,`/`.` でグループ切替 |
 | fzf | `^R` 履歴 / `^T` ファイル / `Alt-C` cd（`^T` / `Alt-C` は fd で探し、プレビュー付き） | 各キー |
 
 - 予測の色などは `zsh/plugins.zsh` の `ZSH_AUTOSUGGEST_*` / `FZF_DEFAULT_OPTS` で調整。
@@ -137,6 +138,24 @@ fzf で選ぶときは、右にフォルダの中身と README の冒頭が出�
   コンテストのフォルダは記録する。対象の場所は `ZOXIDE_PROBLEM_ROOTS`。
 - 移動するたびに中身を表示する。項目が 80 を超えるときは件数だけ出す。
   止めるときは `AUTO_LS=0`、件数の上限は `AUTO_LS_MAX`（`~/.zshrc.local` に書く）。
+
+### 矢印キーでフォルダをたどる（`nav.zsh`）
+
+`Ctrl-N`（または `nav [場所]`）で、ファイラーのように矢印キーでフォルダを移動できる。
+右に中身と README を表示する。
+
+| キー | 動作 |
+|---|---|
+| `→` / `←` | 選んだフォルダの中へ / 一つ上へ（いたフォルダにカーソルを合わせる） |
+| `Enter` | 選んだフォルダへ移動（ファイルなら VS Code で開く。`./` で今見ている場所へ） |
+| `Ctrl-O` | 選んだものを VS Code で開く |
+| `Alt-H` | 隠しファイルの表示を切り替え |
+| 文字を打つ / `Esc` | 絞り込み / やめる |
+
+- 何か入力している途中で `Ctrl-N` を押すと、移動せずに選んだパスを入力欄に入れる
+  （カーソル直前の単語がフォルダなら、そこから始めてそのパスを置き換える）。`cp ` や `code ` の後などに使える。
+- Tab 補完（fzf-tab）の中でも `→` でフォルダに入り、続きをそのまま補完できる（既定の `/` から変更）。
+  補完の中で `←` で戻ることはできないので、戻りたいときは `Ctrl-N` を使う。
 
 ### 検索して開く・クローンして開く（`search.zsh`・`projects.zsh`）
 
