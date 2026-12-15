@@ -26,6 +26,7 @@ dotfiles/
 │   └── promote-prompt        （開発版プロンプトを安定版へ反映するスクリプト）
 └── zsh/
     ├── zshrc                 （~/.zshrc の実体。読み込み順だけを書く）
+    ├── zshenv                （~/.zshenv の実体。Ubuntu の二重 compinit を止める・cargo）
     ├── path.zsh              （PATH。oh-my-zsh より前に 1 回だけ決める。WSL では Windows 側を外す）
     ├── custom/               （ZSH_CUSTOM。*.zsh を oh-my-zsh がファイル名順に自動で読み込む）
     │   ├── aliases.zsh       （エイリアス）
@@ -70,7 +71,7 @@ exec zsh
 1. プラグイン（git submodule）を取得
 2. fzf と CLI ツール（zoxide / eza / bat / fd / ripgrep / delta / tldr / gtrash）を取得（入っていれば飛ばす）
 3. 設定ファイルをこのリポジトリへのシンボリックリンクにする
-   （`~/.zshrc` → `zsh/zshrc`、`~/.config/git/ignore` → `git/ignore`、`~/.editorconfig` → `.editorconfig`。
+   （`~/.zshrc` → `zsh/zshrc`、`~/.zshenv` → `zsh/zshenv`、`~/.config/git/ignore` → `git/ignore`、`~/.editorconfig` → `.editorconfig`。
    既存のファイルは `<名前>.bak-<日時>` に退避）
 4. `~/.gitconfig` に `[include] path = .../git/gitconfig` を追記
    （名前・メールアドレス・認証は `~/.gitconfig` に残し、このリポジトリには入れない）
@@ -237,7 +238,13 @@ VS Code では拡張機能 EditorConfig.EditorConfig が必要。
 
 ## 起動の速さと PATH（`zsh/path.zsh`）
 
-起動は約 0.25 秒。いちばん効いているのは、WSL が足す Windows 側の PATH（`/mnt/c/...`）を外したこと。
+起動は約 0.12 秒。効いているのは次の 2 つ。
+
+1. `zsh/zshenv` の `skip_global_compinit=1`。Ubuntu の `/etc/zsh/zshrc` も compinit を行うため、
+   oh-my-zsh の分と二重になっていた（約 0.23 秒 → 0.11 秒）。
+2. WSL が足す Windows 側の PATH（`/mnt/c/...`）を外したこと（下記。約 0.47 秒 → 0.25 秒）。
+
+
 zsh はコマンドを探すときに PATH の全フォルダを読み、Windows 側のフォルダは読むのが遅い
 （26 フォルダで約 0.2 秒。PATH を変えるたびにかかる）。
 

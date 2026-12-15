@@ -1,0 +1,12 @@
+# ~/.zshenv
+#
+# ~/.zshenv はこのファイル (dotfiles/zsh/zshenv) へのシンボリックリンク。./bin/setup が作る。
+# zsh が最初に (スクリプト実行時も含めて) 読むファイル。軽いものだけを書く。
+
+# Ubuntu の /etc/zsh/zshrc が行う compinit を止める。補完の初期化は oh-my-zsh が
+# 行うので二重になっていた (止めると起動が約 0.23 秒から 0.11 秒に)。
+# また、権限の緩いフォルダがあるとそこで確認の質問を出し、端末が無いと止まる (CI など)。
+skip_global_compinit=1
+
+# Rust (cargo)
+[[ -r $HOME/.cargo/env ]] && . "$HOME/.cargo/env"
