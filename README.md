@@ -22,7 +22,7 @@ dotfiles/
     ├── zshrc                 （~/.zshrc の実体。読み込み順だけを書く）
     ├── custom/               （ZSH_CUSTOM。*.zsh を oh-my-zsh がファイル名順に自動で読み込む）
     │   ├── 00-path.zsh       （PATH。最初に読まれるよう 00- を付けている）
-    │   ├── aliases.zsh       （エイリアス・WSL 用の open など）
+    │   ├── aliases.zsh       （エイリアス）
     │   ├── git-fzf.zsh       （gsw / ga / gcode / glf）
     │   ├── jump.zsh          （zoxide: z / zi / c / ci、Ctrl-G / Ctrl-O、cdw、自動 ls）
     │   ├── options.zsh       （履歴・補完の設定）
@@ -30,10 +30,12 @@ dotfiles/
     │   ├── prompt.zsh        （prompt-devswitch.zsh を読み込む入口）
     │   ├── search.zsh        （rgf: 中身を検索して VS Code で開く）
     │   ├── tools.zsh         （eza / bat / fd / gtrash の設定、fkill）
+    │   ├── wsl.zsh           （open / wtab / 長いコマンドの完了通知。WSL のときだけ）
     │   └── completions/      （install-tools が置く補完ファイル。git 管理外）
     ├── libexec/
     │   ├── fzf-preview       （fzf のプレビュー。フォルダなら一覧と README、ファイルなら中身）
-    │   └── diff-view         （差分を delta で表示。無ければそのまま）
+    │   ├── diff-view         （差分を delta で表示。無ければそのまま）
+    │   └── notify            （Windows のトースト通知を出す）
     ├── prompt.zsh            （安定版プロンプト。通常はこれが使われる）
     ├── prompt.dev.zsh        （開発版プロンプト。テーマ作業中はここを編集する）
     ├── prompt-devswitch.zsh  （プロンプトの入口。cd で安定版 / 開発版を自動切替）
@@ -174,9 +176,16 @@ fzf で選ぶときは、右にフォルダの中身と README の冒頭が出�
 | copypath / copyfile | `copypath [パス]` でパス、`copyfile ファイル` で中身をクリップボードへ |
 | npm | npm の補完とエイリアス |
 
+### WSL と Windows の連携（`wsl.zsh`）
+
+- 30 秒以上かかったコマンドが終わると、Windows の通知を出す（成功は ✔、失敗は ✘ と終了コード）。
+  下限は `NOTIFY_MIN`（0 で止める）、通知しないコマンドは `NOTIFY_IGNORE`（vim / less / ssh など）。
+- `open [パス|URL]`: エクスプローラーや既定のアプリで開く。引数なしなら今の場所
+- `wtab`: 今いる場所で Windows Terminal の新しいタブを開く
+- `notify <タイトル> [本文]`: 通知を手で出す（例: `make; notify 終わった`）
+
 ### その他（`aliases.zsh`・`options.zsh`）
 
-- `open [パス|URL]`（WSL）: エクスプローラーや既定のアプリで開く。引数なしなら今の場所
 - `pbcopy` / `pbpaste`: クリップボード（oh-my-zsh の `clipcopy` / `clippaste`）
 - `reload`: `exec zsh` で設定を読み直す
 - 履歴は 10 万件保存し、重複と余分な空白を除く

@@ -11,14 +11,4 @@ alias reload='exec zsh'
 alias pbcopy=clipcopy
 alias pbpaste=clippaste
 
-# --- WSL: Windows 側のアプリと連携 -------------------------------
-if [[ -n $WSL_DISTRO_NAME ]]; then
-    # open [パス|URL]: エクスプローラーや既定のアプリで開く
-    # 引数なしなら今いるディレクトリをエクスプローラーで開く
-    open() {
-        local target=${1:-.}
-        [[ -e $target ]] && target=$(wslpath -w "$target")
-        # explorer.exe は成功しても終了コード 1 を返すので無視する
-        explorer.exe "$target" || true
-    }
-fi
+# WSL 用の open / wtab / notify は wsl.zsh
