@@ -10,6 +10,8 @@ command -v powershell.exe >/dev/null 2>&1 || exit 0
 export NOTIFY_TITLE="${1:-zsh}" NOTIFY_BODY="${2:-}"
 export WSLENV="${WSLENV:+$WSLENV:}NOTIFY_TITLE:NOTIFY_BODY"
 
+# 下は PowerShell のスクリプト。$ は PowerShell 側の変数なので、シェルでは展開しない
+# shellcheck disable=SC2016
 powershell.exe -NoProfile -NonInteractive -Command '
 [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null
 $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)

@@ -39,7 +39,8 @@ link() {
     fi
     mkdir -p "$(dirname "$dest")"
     if [[ -e $dest || -L $dest ]]; then
-        local bak="$dest.bak-$(date +%Y%m%d-%H%M%S)"
+        local bak
+        bak="$dest.bak-$(date +%Y%m%d-%H%M%S)"
         mv "$dest" "$bak"
         echo "既存の $dest を $bak へ退避"
     fi
@@ -55,10 +56,10 @@ link .editorconfig ~/.editorconfig
 step "git の共通設定"
 gitconfig="$repo_root/git/gitconfig"
 if git config --global --get-all include.path | grep -qxF "$gitconfig"; then
-    echo "読み込み済み: ~/.gitconfig -> $gitconfig"
+    echo "読み込み済み: $HOME/.gitconfig -> $gitconfig"
 else
     git config --global --add include.path "$gitconfig"
-    echo "~/.gitconfig に [include] path = $gitconfig を追記"
+    echo "$HOME/.gitconfig に [include] path = $gitconfig を追記"
 fi
 
 step "tldr のページ"
