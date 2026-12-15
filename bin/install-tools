@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# CLI ツールの Linux バイナリを GitHub Releases から取得して zsh/vendor/bin に置く。
+# zsh 用の補完ファイルが同梱されていれば zsh/custom/completions に置く
+# (oh-my-zsh が compinit の前に fpath へ足す)。どちらも .gitignore で追跡対象外。
+#
+#   ./bin/install-tools            全部 (同じバージョンが入っていれば飛ばす)
+#   ./bin/install-tools bat fd     指定したものだけ
+#   FORCE=1 ./bin/install-tools    入っていても取り直す
+#
+# バージョンを上げるときは下の表を書き換えて再実行する。
+set -euo pipefail
+
+declare -A version=(
+    [zoxide]=0.11.0   # よく行くディレクトリへ移動
+    [eza]=0.23.5      # ls の代わり
+    [bat]=0.27.0      # 色付きの cat
+    [fd]=10.5.2       # 速い find
+    [rg]=16.0.0       # 速い grep (ripgrep)
+)
+all=(zoxide eza bat fd rg)
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+bin_dir="$repo_root/zsh/vendor/bin"
+comp_dir="$repo_root/zsh/custom/completions"
+
+case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64)  arch=x86_64 ;;
+    Linux-aarch64) arch=aarch64 ;;
+    *) echo "error: 未対応の環境 $(uname -s)-$(uname -m)。brew などで入れて" >&2; exit 1 ;;
+esac
+
+asset_url() {
+    local v=${version[$1]}
+    local musl="$arch-unknown-linux-musl"
+    case $1 in
+        zoxide) echo "https://github.com/ajeetdsouza/zoxide/releases/download/v$v/zoxide-$v-$musl.tar.gz" ;;
+        eza)    # aarch64 は gnu 版しか配布されていない
+                local t=$musl; [[ $arch == aarch64 ]] && t="$arch-unknown-linux-gnu"
+                echo "https://github.com/eza-community/eza/releases/download/v$v/eza_$t.tar.gz" ;;
+        bat)    echo "https://github.com/sharkdp/bat/releases/download/v$v/bat-v$v-$musl.tar.gz" ;;
+        fd)     echo "https://github.com/sharkdp/fd/releases/download/v$v/fd-v$v-$musl.tar.gz" ;;
+        rg)     echo "https://github.com/BurntSushi/ripgrep/releases/download/$v/ripgrep-$v-$musl.tar.gz" ;;
+    esac
+}
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$bin_dir" "$comp_dir"
+
+install_one() {
+    local name=$1 v=${version[$1]:-}
+    [[ -n $v ]] || { echo "error: 知らないツール: $name (${all[*]})" >&2; return 1; }
+
+    if [[ -z ${FORCE:-} && -x $bin_dir/$name ]] \
+        && "$bin_dir/$name" --version 2>/dev/null | grep -qF "$v"; then
+        echo "$name $v: 導入済み"
+        return
+    fi
+
+    local url work="$tmp/$name"
+    url="$(asset_url "$name")"
+    echo "$name $v: $url"
+    mkdir -p "$work"
+    curl -fsSL "$url" | tar -xz -C "$work"
+
+    local bin
+    bin="$(find "$work" -type f -name "$name" | head -1)"
+    [[ -n $bin ]] || { echo "error: アーカイブに $name が無い" >&2; return 1; }
+    install -m 755 "$bin" "$bin_dir/$name"
+
+    # zsh 補完: _name (zoxide, fd, rg) か name.zsh (bat) の形で同梱されている
+    local comp
+    comp="$(find "$work" -type f \( -name "_$name" -o -name "$name.zsh" \) | head -1)"
+    [[ -n $comp ]] && cp "$comp" "$comp_dir/_$name"
+    return 0
+}
+
+if (( $# )); then targets=("$@"); else targets=("${all[@]}"); fi
+for t in "${targets[@]}"; do install_one "$t"; done
+echo "-> $bin_dir"

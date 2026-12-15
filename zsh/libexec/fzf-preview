@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# fzf のプレビュー欄に表示する内容 (zi / Ctrl-T / Alt-C / fzf-tab / ga などで共用)
+#   ディレクトリ: 中身の一覧と README の冒頭
+#   ファイル:     中身 (bat があれば色付き・行番号付き)
+#   それ以外:     何も出さない
+p=${1-}
+[[ $p == "~"* ]] && p="$HOME${p:1}"
+
+show_file() {   # show_file <file> <lines>
+    if command -v bat >/dev/null; then
+        bat --color=always --style=numbers --line-range=":$2" -- "$1"
+    else
+        head -n "$2" -- "$1"
+    fi
+}
+
+if [[ -d $p ]]; then
+    if command -v eza >/dev/null; then
+        eza -1 --color=always --icons=never --group-directories-first -- "$p"
+    else
+        ls -1 --color=always --group-directories-first -- "$p"
+    fi
+    readme=$(find "$p" -maxdepth 1 -type f -iname 'readme*' 2>/dev/null | sort | head -1)
+    if [[ -n $readme ]]; then
+        printf '\n\033[1;34m── %s ──\033[0m\n' "${readme##*/}"
+        show_file "$readme" 30
+    fi
+elif [[ -f $p ]]; then
+    show_file "$p" 300
+fi
+exit 0

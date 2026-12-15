@@ -34,7 +34,10 @@ fi
 if _zp_have $_zp_dir/fzf-tab/fzf-tab.plugin.zsh; then
     source $_zp_dir/fzf-tab/fzf-tab.plugin.zsh
     zstyle ':fzf-tab:*' switch-group ',' '.'
-    zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls -1 --color=always -- $realpath'
+    # 移動先やファイルを開くコマンドの補完では、中身をプレビューする
+    # (fzf-preview は zsh/libexec。ディレクトリなら一覧と README、ファイルなら中身)
+    zstyle ':fzf-tab:complete:(cd|z|__zoxide_z|code|cat|bat|less|vim|nvim):*' \
+        fzf-preview 'fzf-preview $realpath'
 fi
 
 # --- zsh-autosuggestions (予測補完) ---------------------------

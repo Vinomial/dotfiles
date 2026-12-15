@@ -1,0 +1,3 @@
+# bin/install-* が取得するバイナリと補完ファイル
+/zsh/vendor/bin/
+/zsh/custom/completions/
