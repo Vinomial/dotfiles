@@ -12,7 +12,7 @@
 #   Alt-H   隠しファイルの表示を切り替える (NAV_HIDDEN=1 で最初から表示)
 #   文字を打つと絞り込み、Esc でやめる
 #
-# Tab 補完 (fzf-tab) の中でも → でフォルダに入れる (plugins.zsh の continuous-trigger)。
+# Tab 補完 (fzf-tab) の中でも → でフォルダに入り、← で戻れる (plugins.zsh)。
 
 # 画面を出して選ばせる。選んだパス (絶対パス) を REPLY に、操作を NAV_ACTION に入れる。
 # NAV_ACTION: pick (Enter) / code (Ctrl-O)。やめたときは 1 を返す。

@@ -36,9 +36,67 @@ fi
 if _zp_have $_zp_dir/fzf-tab/fzf-tab.plugin.zsh; then
     source $_zp_dir/fzf-tab/fzf-tab.plugin.zsh
     zstyle ':fzf-tab:*' switch-group ',' '.'
-    # → で選んだものを確定して、すぐに続きを補完する (フォルダならその中へ入れる)。
-    # 既定は / 。← で戻る機能は fzf-tab に無いので、それは Ctrl-N (nav.zsh) で行う
+    # → で選んだものを確定して、すぐに続きを補完する (フォルダならその中へ入れる)。既定は /
     zstyle ':fzf-tab:*' continuous-trigger 'right'
+
+    # ← で一つ上のフォルダの補完に戻る。fzf-tab にはこの機能が無いので、
+    #   1. 補完の画面で ← を押すと、目印のファイルを作って画面を閉じる
+    #   2. Tab の処理を包み、目印があれば入力中のパスを一つ上に書き換えて、補完を開き直す
+    # パスでない補完 (git のサブコマンドなど) で入力を壊さないよう、パスに / を含むときか、
+    # パスを取るコマンド (FTB_UP_COMMANDS) のときだけ戻る。
+    typeset -g _FTB_UP_FLAG=${TMPDIR:-/tmp}/zsh-ftb-up.$$
+    zstyle ':fzf-tab:*' fzf-bindings "left:execute-silent(touch ${(q)_FTB_UP_FLAG})+abort"
+    (( ${+FTB_UP_COMMANDS} )) || typeset -ga FTB_UP_COMMANDS=(
+        cd z ls l ll la lt eza tree code cat bat less vim nvim nano
+        cp mv rm del mkdir rmdir open nav source
+    )
+
+    # 入力中のパス $1 の一つ上を REPLY に入れる (空は今いる場所)。上が無ければ 1 を返す
+    _ftb_up_path() {
+        local w=$1 base p
+        if [[ $w == */ ]]; then
+            base=$w
+        elif [[ $w == */* ]]; then
+            base=${w%/*}/            # 打ちかけの名前は捨てて、そのフォルダから
+        else
+            base=
+        fi
+        if [[ -z $base ]]; then
+            REPLY=../
+        elif [[ $base == / ]]; then
+            return 1
+        elif [[ -z ${base//..\//} ]]; then
+            REPLY=$base../           # ../ や ../../ はさらに上へ
+        else
+            p=${base%/}
+            if [[ $p == '~' ]]; then
+                REPLY=${HOME:h}/
+            elif [[ $p == */* ]]; then
+                REPLY=${p%/*}/       # Github/personal -> Github/、/usr -> /
+            else
+                REPLY=               # ahc -> 今いる場所
+            fi
+        fi
+    }
+
+    _ftb_complete_with_up() {
+        local -a words
+        local w
+        rm -f -- $_FTB_UP_FLAG
+        zle fzf-tab-complete
+        while [[ -e $_FTB_UP_FLAG ]]; do
+            rm -f -- $_FTB_UP_FLAG
+            words=( ${(z)LBUFFER} )
+            [[ $LBUFFER == *[[:space:]] ]] && w= || w=${words[-1]}
+            [[ $w == */* ]] || (( ${FTB_UP_COMMANDS[(Ie)$words[1]]} )) || break
+            _ftb_up_path "$w" || break
+            LBUFFER=${LBUFFER%$w}$REPLY
+            zle fzf-tab-complete
+        done
+    }
+    zle -N _ftb_complete_with_up
+    bindkey -M emacs '^I' _ftb_complete_with_up
+    bindkey -M viins '^I' _ftb_complete_with_up
     # 移動先やファイルを開くコマンドの補完では、中身をプレビューする
     # (fzf-preview は zsh/libexec。ディレクトリなら一覧と README、ファイルなら中身)
     zstyle ':fzf-tab:complete:(cd|z|__zoxide_z|code|cat|bat|less|vim|nvim):*' \
