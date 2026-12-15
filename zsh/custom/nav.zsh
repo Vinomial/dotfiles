@@ -13,6 +13,7 @@
 #   文字を打つと絞り込み、Esc でやめる
 #
 # Tab 補完 (fzf-tab) の中でも → でフォルダに入り、← で戻れる (plugins.zsh)。
+# 入力欄でも、入力候補を → で確定して進んだパスを ← で 1 段戻せる (このファイルの最後)。
 
 # 画面を出して選ばせる。選んだパス (絶対パス) を REPLY に、操作を NAV_ACTION に入れる。
 # NAV_ACTION: pick (Enter) / code (Ctrl-O)。やめたときは 1 を返す。
@@ -119,3 +120,35 @@ _nav_widget() {
 zle -N _nav_widget
 bindkey -M emacs '^N' _nav_widget
 bindkey -M viins '^N' _nav_widget
+
+# --- 入力欄の ← で、入力中のパスを一つ上に戻す ------------------------
+# 入力候補 (zsh-autosuggestions) は Tab 補完の先頭の候補を出すので、→ で確定していくと
+# フォルダを 1 段ずつ深く入っていける。その逆として、← で 1 段戻れるようにする。
+# カーソルが行末にあり、最後の単語が / で終わる実在のフォルダのときだけ戻る
+# (numa-timer/assets/ -> numa-timer/ -> 単語ごと消す)。それ以外はふつうのカーソル移動。
+# 行末からカーソルを動かしたいときは Ctrl-B か Alt-B (単語単位) を使う。
+_nav_path_up_or_backward_char() {
+    if [[ -z $RBUFFER && -n $LBUFFER && $LBUFFER != *[[:space:]] ]]; then
+        local -a words=( ${(z)LBUFFER} )
+        local w=${words[-1]}
+        local dir=${(Q)w}
+        dir=${dir/#\~/$HOME}
+        if [[ $w == */ && -d $dir ]]; then
+            local p=${w%/}
+            if [[ $p == */* ]]; then
+                LBUFFER=${LBUFFER%$w}${p%/*}/
+            else
+                LBUFFER=${LBUFFER%$w}
+            fi
+            return
+        fi
+    fi
+    zle backward-char
+}
+zle -N _nav_path_up_or_backward_char
+() {
+    local key
+    for key in "${terminfo[kcub1]}" '^[[D' '^[OD'; do
+        [[ -n $key ]] && bindkey -M emacs "$key" _nav_path_up_or_backward_char
+    done
+}
