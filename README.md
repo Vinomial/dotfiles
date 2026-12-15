@@ -2,6 +2,8 @@
 
 個人の環境設定（シェル・エディタなど）をまとめるリポジトリ。
 
+**使えるキー操作とコマンドの一覧は [docs/cheatsheet.md](docs/cheatsheet.md)。**
+
 `~/.zshrc` はこのリポジトリの `zsh/zshrc` へのシンボリックリンクにしている。
 `zsh/zshrc` には読み込む順番だけを書き、設定の中身は `zsh/` の各ファイルに置く。
 この PC だけの設定や秘密の値は `~/.zshrc.local`（git 管理外）に書く。
@@ -10,6 +12,7 @@
 
 ```text
 dotfiles/
+├── docs/cheatsheet.md        （キー操作とコマンドの早見表）
 ├── .github/workflows/check.yml  （push のたびに検査と bin/setup の動作確認）
 ├── .editorconfig             （基本の書式。~/.editorconfig の実体）
 ├── windows/                  （Windows 側のアプリの設定のコピー。bin/win-settings で同期）
