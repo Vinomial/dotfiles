@@ -16,7 +16,7 @@ dotfiles/
 ├── bin/
 │   ├── setup                 （新しい環境で一式を用意する。何度実行してもよい）
 │   ├── install-fzf           （fzf バイナリを zsh/vendor/fzf/bin へ取得）
-│   ├── install-tools         （zoxide / eza / bat / fd / ripgrep / delta / tldr を zsh/vendor/bin へ取得）
+│   ├── install-tools         （zoxide / eza / bat / fd / ripgrep / delta / tldr / gtrash を zsh/vendor/bin へ取得）
 │   └── promote-prompt        （開発版プロンプトを安定版へ反映するスクリプト）
 └── zsh/
     ├── zshrc                 （~/.zshrc の実体。読み込み順だけを書く）
@@ -26,8 +26,10 @@ dotfiles/
     │   ├── git-fzf.zsh       （gsw / ga / gcode / glf）
     │   ├── jump.zsh          （zoxide: z / zi / c / ci、Ctrl-G / Ctrl-O、cdw、自動 ls）
     │   ├── options.zsh       （履歴・補完の設定）
+    │   ├── projects.zsh      （gcl: クローンして VS Code で開く）
     │   ├── prompt.zsh        （prompt-devswitch.zsh を読み込む入口）
-    │   ├── tools.zsh         （eza / bat / fd を使う設定）
+    │   ├── search.zsh        （rgf: 中身を検索して VS Code で開く）
+    │   ├── tools.zsh         （eza / bat / fd / gtrash の設定、fkill）
     │   └── completions/      （install-tools が置く補完ファイル。git 管理外）
     ├── libexec/
     │   ├── fzf-preview       （fzf のプレビュー。フォルダなら一覧と README、ファイルなら中身）
@@ -57,7 +59,7 @@ exec zsh
 `bin/setup` は次をまとめて行う。何度実行してもよい。
 
 1. プラグイン（git submodule）を取得
-2. fzf と CLI ツール（zoxide / eza / bat / fd / ripgrep / delta / tldr）を取得（入っていれば飛ばす）
+2. fzf と CLI ツール（zoxide / eza / bat / fd / ripgrep / delta / tldr / gtrash）を取得（入っていれば飛ばす）
 3. 設定ファイルをこのリポジトリへのシンボリックリンクにする
    （`~/.zshrc` → `zsh/zshrc`、`~/.config/git/ignore` → `git/ignore`。既存のファイルは `<名前>.bak-<日時>` に退避）
 4. `~/.gitconfig` に `[include] path = .../git/gitconfig` を追記
@@ -122,6 +124,18 @@ fzf で選ぶときは、右にフォルダの中身と README の冒頭が出�
 - 移動するたびに中身を表示する。項目が 80 を超えるときは件数だけ出す。
   止めるときは `AUTO_LS=0`、件数の上限は `AUTO_LS_MAX`（`~/.zshrc.local` に書く）。
 
+### 検索して開く・クローンして開く（`search.zsh`・`projects.zsh`）
+
+| コマンド | 動作 |
+|---|---|
+| `rgf [検索語]` | 入力するたびに ripgrep で中身を検索。右に該当行の前後、`Enter` でその行を VS Code で開く（`Tab` で複数） |
+| `gcl <URL \| owner/repo>` | `~/Github/<グループ>/<repo>` にクローンして VS Code で開く。既にあれば開くだけ |
+
+- `rgf` の中で `Ctrl-F` を押すと、検索結果をさらにあいまい検索で絞り込める（`Ctrl-R` で戻る）。
+- `gcl` のグループは、`Vinomial` → `personal`、`~/Github/<owner>` があればそこ（`sitmathclub` など）、
+  それ以外は `external`。`GCL_OWNER_DIRS` / `GCL_PROTOCOL`（`ssh` か `https`）を `~/.zshrc.local` で変えられる。
+- oh-my-zsh の `gcl`（`git clone --recurse-submodules`）を置き換えている。サブモジュールも一緒に取得する。
+
 ### git × fzf（`git-fzf.zsh`）
 
 | コマンド | 動作 |
@@ -144,6 +158,9 @@ fzf で選ぶときは、右にフォルダの中身と README の冒頭が出�
 | ripgrep | `rg パターン` で高速に検索 |
 | delta | `git diff` / `git show` / `ga` / `glf` の差分表示 |
 | tldr | `tldr tar` のように、コマンドの使い方を例で表示 |
+| gtrash | `del ファイル` でゴミ箱へ、`undel` で選んで戻す、`gtrash prune --day 30` で古いものを消す。`rm` は置き換えない |
+
+`fkill [シグナル]` で、プロセスを CPU 使用率順に並べて選んで終了できる（`Tab` で複数）。
 
 アイコンを出したいとき（Nerd Font が必要）は `export EZA_ICONS_AUTO=1`。
 

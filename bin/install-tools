@@ -18,8 +18,9 @@ declare -A version=(
     [rg]=16.0.0       # 速い grep (ripgrep)
     [delta]=0.23.0    # git diff を見やすくする
     [tldr]=1.9.1      # コマンドの使い方を例で表示 (tealdeer)
+    [gtrash]=0.0.6    # ゴミ箱 (rm の代わり)
 )
-all=(zoxide eza bat fd rg delta tldr)
+all=(zoxide eza bat fd rg delta tldr gtrash)
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 bin_dir="$repo_root/zsh/vendor/bin"
@@ -47,6 +48,8 @@ asset_url() {
                 echo "https://github.com/dandavison/delta/releases/download/$v/delta-$v-$t.tar.gz" ;;
         # tealdeer は tar.gz ではなく実行ファイル単体で配布されている
         tldr)   echo "https://github.com/tealdeer-rs/tealdeer/releases/download/v$v/tealdeer-linux-$arch-musl" ;;
+        gtrash) local a=$arch; [[ $arch == aarch64 ]] && a=arm64
+                echo "https://github.com/umlx5h/gtrash/releases/download/v$v/gtrash_Linux_$a.tar.gz" ;;
     esac
 }
 
@@ -82,7 +85,15 @@ install_one() {
     # zsh 補完: _name (zoxide, fd, rg) か name.zsh (bat) の形で同梱されている
     local comp
     comp="$(find "$work" -type f \( -name "_$name" -o -name "$name.zsh" \) | head -1)"
-    [[ -n $comp ]] && cp "$comp" "$comp_dir/_$name"
+    if [[ -n $comp ]]; then
+        cp "$comp" "$comp_dir/_$name"
+    else
+        # 同梱されていないものは本体に生成させる
+        case $name in
+            delta)  "$bin_dir/delta" --generate-completion zsh > "$comp_dir/_delta" ;;
+            gtrash) "$bin_dir/gtrash" completion zsh > "$comp_dir/_gtrash" ;;
+        esac
+    fi
     return 0
 }
 

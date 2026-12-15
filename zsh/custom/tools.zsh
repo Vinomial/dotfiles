@@ -32,3 +32,29 @@ if (( $+commands[fd] )); then
 fi
 export FZF_CTRL_T_OPTS="--preview 'fzf-preview {}' --preview-window=right,55%"
 export FZF_ALT_C_OPTS="--preview 'fzf-preview {}' --preview-window=right,55%"
+
+# --- gtrash (ゴミ箱) -----------------------------------------
+#   del <ファイル...>   ゴミ箱へ移す (rm と違って後から戻せる)
+#   undel               ゴミ箱の中身を選んで元の場所へ戻す
+#   gtrash prune --day 30   30 日より古いものを完全に消す
+# rm 自体は置き換えない (スクリプトや他人の手順と動きが変わらないように)。
+if (( $+commands[gtrash] )); then
+    alias del='gtrash put'
+    alias undel='gtrash restore'
+fi
+
+# --- fkill: プロセスを選んで終了 ------------------------------
+#   fkill [シグナル]   CPU 使用率の高い順に並べ、選んだもの (Tab で複数) に送る。既定は TERM
+fkill() {
+    local sig=${1:-TERM}
+    local -a pids
+    pids=( ${(f)"$(
+        ps -u $USER -o pid,ppid,etime,%cpu,%mem,cmd --sort=-%cpu \
+            | fzf --multi --header-lines=1 --prompt="kill -$sig> " \
+                --preview 'ps -o pid,lstart,cmd --no-headers -p {1}' \
+                --preview-window=down,3,wrap \
+            | awk '{print $1}'
+    )"} )
+    (( $#pids )) || return 0
+    kill -$sig $pids && print -r -- "kill -$sig: $pids"
+}
