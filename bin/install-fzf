@@ -12,7 +12,17 @@ fzf_dir="$repo_root/zsh/vendor/fzf"
     exit 1
 }
 
-ver="$(cd "$fzf_dir" && git describe --tags --abbrev=0 | sed 's/^v//')"
+# submodule が履歴なしで取得されている (CI など) とタグをたどれないので、
+# そのときは履歴とタグを取ってからもう一度調べる
+if ! tag="$(git -C "$fzf_dir" describe --tags --abbrev=0 2>/dev/null)"; then
+    if [[ "$(git -C "$fzf_dir" rev-parse --is-shallow-repository)" == true ]]; then
+        git -C "$fzf_dir" fetch --quiet --unshallow --tags
+    else
+        git -C "$fzf_dir" fetch --quiet --tags
+    fi
+    tag="$(git -C "$fzf_dir" describe --tags --abbrev=0)"
+fi
+ver="${tag#v}"
 
 case "$(uname -s)-$(uname -m)" in
     Linux-x86_64)  asset="fzf-${ver}-linux_amd64.tar.gz" ;;
