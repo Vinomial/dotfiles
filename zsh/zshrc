@@ -7,13 +7,16 @@
 # このリポジトリの場所 (リンクをたどって求める)
 export DOTFILES=${${(%):-%x}:A:h:h}
 
+# PATH (oh-my-zsh より前に 1 回だけ決める。理由は path.zsh)
+source "$DOTFILES/zsh/path.zsh"
+
 # --- oh-my-zsh ---------------------------------------------------
 export ZSH="$HOME/.oh-my-zsh"
 
 # プロンプトは dotfiles/zsh/prompt.zsh で管理するのでテーマは使わない
 ZSH_THEME=""
 
-# dotfiles/zsh/custom/*.zsh (PATH・プロンプト・履歴/補完・エイリアス・zoxide・
+# dotfiles/zsh/custom/*.zsh (プロンプト・履歴/補完・エイリアス・zoxide・
 # git × fzf・CLI ツール) を oh-my-zsh に自動で読み込ませる
 ZSH_CUSTOM="$DOTFILES/zsh/custom"
 
@@ -38,6 +41,10 @@ esac
 
 # --- この PC だけの設定 ------------------------------------------
 [[ -r ~/.zshrc.local ]] && source ~/.zshrc.local
+
+# WSL: PATH から外した Windows のコマンドも名前で実行できるようにする (zsh/path.zsh)。
+# 他の設定が定義した command_not_found_handler を残すため、それらより後で呼ぶ。
+(( $+functions[_win_hook_command_not_found] )) && _win_hook_command_not_found
 
 # --- 入力補助プラグイン ------------------------------------------
 # autosuggestions / syntax-highlighting / history-substring-search / fzf-tab / fzf。

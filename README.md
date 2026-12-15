@@ -25,8 +25,8 @@ dotfiles/
 │   └── promote-prompt        （開発版プロンプトを安定版へ反映するスクリプト）
 └── zsh/
     ├── zshrc                 （~/.zshrc の実体。読み込み順だけを書く）
+    ├── path.zsh              （PATH。oh-my-zsh より前に 1 回だけ決める。WSL では Windows 側を外す）
     ├── custom/               （ZSH_CUSTOM。*.zsh を oh-my-zsh がファイル名順に自動で読み込む）
-    │   ├── 00-path.zsh       （PATH。最初に読まれるよう 00- を付けている）
     │   ├── aliases.zsh       （エイリアス）
     │   ├── git-fzf.zsh       （gsw / ga / gcode / glf）
     │   ├── jump.zsh          （zoxide: z / zi / c / ci、Ctrl-G / Ctrl-O、cdw、自動 ls）
@@ -51,7 +51,8 @@ dotfiles/
         ├── zsh-history-substring-search/
         ├── fzf-tab/
         ├── fzf/
-        └── bin/              （install-tools が取得するバイナリ。git 管理外）
+        ├── bin/              （install-tools が取得するバイナリ。git 管理外）
+        └── winbin/           （path.zsh が作る Windows のコマンドへのリンク。git 管理外）
 ```
 
 ## セットアップ
@@ -228,6 +229,21 @@ Windows のアプリは WSL のシンボリックリンクをたどれないの�
 プロジェクトにも効く。UTF-8・LF・末尾の改行・行末の空白の削除（Markdown 以外）と、
 慣習がはっきりしている種類のファイルのインデントだけを決めている。
 VS Code では拡張機能 EditorConfig.EditorConfig が必要。
+
+## 起動の速さと PATH（`zsh/path.zsh`）
+
+起動は約 0.25 秒。いちばん効いているのは、WSL が足す Windows 側の PATH（`/mnt/c/...`）を外したこと。
+zsh はコマンドを探すときに PATH の全フォルダを読み、Windows 側のフォルダは読むのが遅い
+（26 フォルダで約 0.2 秒。PATH を変えるたびにかかる）。
+
+- よく使う Windows のコマンド（`code`、`explorer.exe`、`clip.exe`、`cmd.exe`、`powershell.exe`、`wt.exe`、
+  `wsl.exe`、`notepad.exe`）は `zsh/vendor/winbin` にリンクを作って PATH に入れている。足したいときは
+  `WIN_COMMANDS` を変えて `win-rehash`。Windows 側でアプリを入れ直したときも `win-rehash`。
+- それ以外の Windows のコマンドも、zsh で名前を打てばそのまま動く（`ipconfig`、`hostname.exe` など）。
+  ただしスクリプトの中からは見えないので、要るものは `WIN_COMMANDS` に足す。
+- 元に戻すには `~/.zshenv` に `DOTFILES_KEEP_WINDOWS_PATH=1` と書く。
+- PATH は起動の途中で変えないようにしている（変えると全フォルダを読み直すため）。
+  PATH に足すものは `zsh/path.zsh` に書く。
 
 ## メモ
 

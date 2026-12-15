@@ -1,3 +1,5 @@
 # bin/install-* が取得するバイナリと補完ファイル
 /zsh/vendor/bin/
 /zsh/custom/completions/
+# zsh/path.zsh が作る Windows のコマンドへのリンク
+/zsh/vendor/winbin/

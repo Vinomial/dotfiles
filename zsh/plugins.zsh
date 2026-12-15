@@ -18,7 +18,9 @@ _zp_missing=()
 _zp_have() { [[ -r $1 ]] || { _zp_missing+=("${1:t}"); return 1; }; }
 
 # --- fzf (バイナリ + 補完 + キーバインド) -----------------------
-if [[ -x $_zp_dir/fzf/bin/fzf ]]; then
+# 普段は zsh/path.zsh で PATH に入っている。PATH を変えるとコマンドの探し直しが
+# 起きて遅くなるので、入っていないときだけ足す。
+if [[ -x $_zp_dir/fzf/bin/fzf ]] && (( ! ${path[(Ie)$_zp_dir/fzf/bin]} )); then
     path=($_zp_dir/fzf/bin $path)
 fi
 if (( $+commands[fzf] )); then
