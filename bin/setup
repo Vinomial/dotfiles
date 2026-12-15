@@ -4,7 +4,7 @@
 #   1. プラグイン (git submodule) を取得
 #   2. fzf と CLI ツール (zoxide / eza / bat / fd / ripgrep / delta / tldr) を取得
 #   3. 設定ファイルをこのリポジトリへのシンボリックリンクにする
-#      ~/.zshrc -> zsh/zshrc、~/.config/git/ignore -> git/ignore
+#      ~/.zshrc -> zsh/zshrc、~/.config/git/ignore -> git/ignore、~/.editorconfig -> .editorconfig
 #      (既存のファイルは <名前>.bak-<日時> に退避する)
 #   4. ~/.gitconfig から git/gitconfig を読み込むようにする ([include] を追記)
 #   5. tldr のページを取得
@@ -50,6 +50,7 @@ link() {
 step "設定ファイルのリンク"
 link zsh/zshrc ~/.zshrc
 link git/ignore ~/.config/git/ignore
+link .editorconfig ~/.editorconfig
 
 step "git の共通設定"
 gitconfig="$repo_root/git/gitconfig"

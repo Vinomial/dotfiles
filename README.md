@@ -10,12 +10,17 @@
 
 ```text
 dotfiles/
+├── .editorconfig             （基本の書式。~/.editorconfig の実体）
+├── windows/                  （Windows 側のアプリの設定のコピー。bin/win-settings で同期）
+│   ├── vscode/               （keybindings.json と snippets/ の C）
+│   └── terminal/             （Windows Terminal の settings.json）
 ├── git/
 │   ├── gitconfig             （git の共通設定。~/.gitconfig から [include] で読み込む）
 │   └── ignore                （どのリポジトリでも無視するファイル。~/.config/git/ignore の実体）
 ├── bin/
 │   ├── setup                 （新しい環境で一式を用意する。何度実行してもよい）
 │   ├── install-fzf           （fzf バイナリを zsh/vendor/fzf/bin へ取得）
+│   ├── win-settings          （windows/ と Windows 側の設定を比べる・取り込む・書き戻す）
 │   ├── install-tools         （zoxide / eza / bat / fd / ripgrep / delta / tldr / gtrash を zsh/vendor/bin へ取得）
 │   └── promote-prompt        （開発版プロンプトを安定版へ反映するスクリプト）
 └── zsh/
@@ -63,7 +68,8 @@ exec zsh
 1. プラグイン（git submodule）を取得
 2. fzf と CLI ツール（zoxide / eza / bat / fd / ripgrep / delta / tldr / gtrash）を取得（入っていれば飛ばす）
 3. 設定ファイルをこのリポジトリへのシンボリックリンクにする
-   （`~/.zshrc` → `zsh/zshrc`、`~/.config/git/ignore` → `git/ignore`。既存のファイルは `<名前>.bak-<日時>` に退避）
+   （`~/.zshrc` → `zsh/zshrc`、`~/.config/git/ignore` → `git/ignore`、`~/.editorconfig` → `.editorconfig`。
+   既存のファイルは `<名前>.bak-<日時>` に退避）
 4. `~/.gitconfig` に `[include] path = .../git/gitconfig` を追記
    （名前・メールアドレス・認証は `~/.gitconfig` に残し、このリポジトリには入れない）
 5. tldr のページを取得
@@ -198,6 +204,30 @@ fzf で選ぶときは、右にフォルダの中身と README の冒頭が出�
 - 差分は histogram アルゴリズム、移動しただけの行は別の色、衝突時は共通の祖先も表示。
 - `fetch.prune`、`rebase.autoStash`、`init.defaultBranch = main`。
 - エイリアス: `git st`（短い status）、`git lg`（グラフ付き log）、`git amend`、`git undo`（直前のコミットを取り消して変更は残す）、`git unstage`。
+
+## Windows 側の設定（`windows/`・`bin/win-settings`）
+
+VS Code のキー割り当てとスニペット（C）、Windows Terminal の設定のコピーを置いている。
+Windows のアプリは WSL のシンボリックリンクをたどれないので、コピーで同期する。
+
+```zsh
+./bin/win-settings          # 違いを表示
+./bin/win-settings pull     # Windows → リポジトリ（変更の履歴を残す。取り込んだら commit）
+./bin/win-settings push     # リポジトリ → Windows（差分を見て確認してから。元は .bak-<日時> に退避）
+```
+
+- VS Code は Settings Sync でも同期しているので、普段は `pull` で履歴を残すだけにする。
+  `push` は新しい PC を用意するときや、リポジトリ側で直したときに使う。
+- このリポジトリは公開しているので、個人情報を含むものは扱わない（Settings Sync に任せる）。
+  VS Code の `settings.json`（個人的なパス）と、LaTeX・Typst のスニペット（氏名・所属・学籍番号）。
+  同期したくなったら、該当部分をスニペットの穴埋め（`${1:氏名}` など）にしてから対象に加える。
+
+## 書式（`.editorconfig`）
+
+`~/.editorconfig` としてリンクしているので、ホーム以下で自前の `.editorconfig` を持たない
+プロジェクトにも効く。UTF-8・LF・末尾の改行・行末の空白の削除（Markdown 以外）と、
+慣習がはっきりしている種類のファイルのインデントだけを決めている。
+VS Code では拡張機能 EditorConfig.EditorConfig が必要。
 
 ## メモ
 

@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Windows 側のアプリの設定ファイルを、このリポジトリの windows/ と同期する (WSL 用)
+#
+#   ./bin/win-settings          違いを表示する (diff と同じ)
+#   ./bin/win-settings pull     Windows → リポジトリ に取り込む (変更の履歴を残す)
+#   ./bin/win-settings push     リポジトリ → Windows に書き戻す (確認してから。元は .bak-<日時> に退避)
+#
+# 対象:
+#   VS Code のキー割り当てとスニペット (C)、Windows Terminal の設定
+#
+# Windows のアプリは WSL のシンボリックリンクをたどれないので、リンクではなくコピーで同期する。
+# VS Code は Settings Sync でも同期しているので、普段は pull で履歴を残すだけにし、
+# push は新しい PC を用意するときや、リポジトリ側で直したときに使う。
+# このリポジトリは公開しているので、個人情報を含むものは扱わない (Settings Sync に任せる)。
+#   VS Code の settings.json           個人的なパスを含む
+#   VS Code の latex / typst のスニペット   氏名・所属・学籍番号を含む
+# スニペットはファイルごとに指定する (フォルダごとにすると push で上のファイルが消えるため)。
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+command -v cmd.exe >/dev/null 2>&1 || { echo "error: WSL の中で実行する" >&2; exit 1; }
+# cmd.exe は標準入力を読んでしまうので切り離す (後の確認の入力を食べないように)
+win_home="$(wslpath "$(cmd.exe /c 'echo %USERPROFILE%' </dev/null 2>/dev/null | tr -d '\r')")"
+code_user="$win_home/AppData/Roaming/Code/User"
+wt_dir="$win_home/AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState"
+
+# "リポジトリ内のパス|Windows 側のパス"
+pairs=(
+    "windows/vscode/keybindings.json|$code_user/keybindings.json"
+    "windows/vscode/snippets/c.json|$code_user/snippets/c.json"
+    "windows/terminal/settings.json|$wt_dir/settings.json"
+)
+
+same() { diff -rq -- "$1" "$2" >/dev/null 2>&1; }
+
+cmd_diff() {
+    local pair repo win changed=0
+    for pair in "${pairs[@]}"; do
+        repo=${pair%%|*} win=${pair#*|}
+        if [[ ! -e $win ]]; then
+            echo "-- $repo: Windows 側に無い ($win)"
+        elif [[ ! -e $repo ]]; then
+            echo "-- $repo: まだ取り込んでいない"
+            changed=1
+        elif ! same "$repo" "$win"; then
+            echo "-- $repo: 違いあり (- リポジトリ / + Windows)"
+            diff -ru --color=auto -- "$repo" "$win" || true
+            changed=1
+        fi
+    done
+    (( changed )) || echo "違いなし"
+}
+
+cmd_pull() {
+    local pair repo win
+    for pair in "${pairs[@]}"; do
+        repo=${pair%%|*} win=${pair#*|}
+        [[ -e $win ]] || { echo "skip: $repo (Windows 側に無い)"; continue; }
+        if [[ -e $repo ]] && same "$repo" "$win"; then
+            continue
+        fi
+        mkdir -p "$(dirname "$repo")"
+        rm -rf -- "$repo"
+        cp -r -- "$win" "$repo"
+        # Windows のドライブ上のファイルは実行権限付きに見えるので外す
+        find "$repo" -type f -exec chmod 644 {} +
+        echo "取り込み: $repo"
+    done
+    git status --short -- windows/
+}
+
+cmd_push() {
+    local pair repo win targets=()
+    for pair in "${pairs[@]}"; do
+        repo=${pair%%|*} win=${pair#*|}
+        [[ -e $repo ]] || continue
+        [[ -e $win ]] && same "$repo" "$win" && continue
+        targets+=("$pair")
+        echo "-- $repo -> $win"
+        [[ -e $win ]] && { diff -ru --color=auto -- "$win" "$repo" || true; }
+    done
+    (( ${#targets[@]} )) || { echo "違いなし"; return; }
+
+    read -r -p "上の内容で Windows 側を書き換える? [y/N] " ans || ans=
+    [[ $ans == [yY] ]] || { echo "やめた"; return; }
+
+    local stamp; stamp=$(date +%Y%m%d-%H%M%S)
+    for pair in "${targets[@]}"; do
+        repo=${pair%%|*} win=${pair#*|}
+        if [[ -e $win ]]; then
+            mv -- "$win" "$win.bak-$stamp"
+            echo "退避: $win.bak-$stamp"
+        fi
+        mkdir -p "$(dirname "$win")"
+        cp -r -- "$repo" "$win"
+        echo "書き戻し: $win"
+    done
+}
+
+case "${1:-diff}" in
+    diff) cmd_diff ;;
+    pull) cmd_pull ;;
+    push) cmd_push ;;
+    *) echo "使い方: $0 [diff|pull|push]" >&2; exit 1 ;;
+esac

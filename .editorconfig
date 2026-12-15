@@ -1,0 +1,34 @@
+# EditorConfig: エディタをまたいでそろえる基本の書式
+#
+# ~/.editorconfig はこのファイルへのシンボリックリンク (./bin/setup が作る)。
+# そのため、ホーム以下で自分の .editorconfig を持たないプロジェクトにも効く
+# (持っているプロジェクトでは、そちらが優先される)。
+# VS Code で使うには拡張機能 EditorConfig.EditorConfig が必要。
+#
+# インデント幅は、慣習がはっきりしている種類のファイルだけに決める。
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Markdown は行末の空白 2 つが改行の意味になるので消さない
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{sh,bash,zsh,py}]
+indent_style = space
+indent_size = 4
+
+[*.{json,jsonc,yml,yaml,toml,js,mjs,cjs,ts,jsx,tsx,html,css,scss,vue}]
+indent_style = space
+indent_size = 2
+
+[{Makefile,*.mk,*.go,.gitmodules,gitconfig}]
+indent_style = tab
+
+# Windows のバッチファイルは CRLF でないと動かないことがある
+[*.{bat,cmd,ps1}]
+end_of_line = crlf
