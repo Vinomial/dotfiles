@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# 新しい環境でこのリポジトリの zsh 設定を使えるようにする。何度実行してもよい。
+#
+#   1. プラグイン (git submodule) を取得
+#   2. fzf と CLI ツール (zoxide / eza / bat / fd / ripgrep) を取得
+#   3. ~/.zshrc を dotfiles/zsh/zshrc へのシンボリックリンクにする
+#      (既存の ~/.zshrc は ~/.zshrc.bak-<日時> に退避する)
+#
+# oh-my-zsh 自体は入れない。無ければ https://ohmyz.sh の手順で先に入れておく。
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+
+step "プラグイン (git submodule)"
+git submodule update --init --recursive
+
+step "fzf"
+if [[ -x zsh/vendor/fzf/bin/fzf ]]; then
+    echo "導入済み: $(zsh/vendor/fzf/bin/fzf --version)"
+else
+    ./bin/install-fzf
+fi
+
+step "CLI ツール"
+./bin/install-tools
+
+step "~/.zshrc"
+target="$repo_root/zsh/zshrc"
+if [[ -L ~/.zshrc && "$(readlink -f ~/.zshrc)" == "$target" ]]; then
+    echo "リンク済み: ~/.zshrc -> $target"
+else
+    if [[ -e ~/.zshrc || -L ~/.zshrc ]]; then
+        bak=~/.zshrc.bak-$(date +%Y%m%d-%H%M%S)
+        mv ~/.zshrc "$bak"
+        echo "既存の ~/.zshrc を $bak へ退避"
+        echo "  (この PC だけの設定があれば ~/.zshrc.local へ移す)"
+    fi
+    ln -s "$target" ~/.zshrc
+    echo "リンク: ~/.zshrc -> $target"
+fi
+
+if [[ ! -d ~/.oh-my-zsh ]]; then
+    printf '\n\033[1;33m注意: oh-my-zsh が入っていない。https://ohmyz.sh の手順で入れてから zsh を開き直す\033[0m\n'
+fi
+
+step "完了"
+echo "exec zsh で読み直す"

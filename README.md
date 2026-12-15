@@ -2,63 +2,62 @@
 
 個人の環境設定（シェル・エディタなど）をまとめるリポジトリ。
 
-`~/.zshrc` などの本体ファイルはこのリポジトリに置かず、必要な部分だけを
-`source` する方式にしている（`~/.zshrc` は薄いまま保ち、変更はこのリポジトリ側だけで行う）。
+`~/.zshrc` はこのリポジトリの `zsh/zshrc` へのシンボリックリンクにしている。
+`zsh/zshrc` には読み込む順番だけを書き、設定の中身は `zsh/` の各ファイルに置く。
+この PC だけの設定や秘密の値は `~/.zshrc.local`（git 管理外）に書く。
 
 ## 構成
 
 ```text
 dotfiles/
 ├── bin/
-│   ├── promote-prompt        （開発版プロンプトを安定版へ反映するスクリプト）
-│   └── install-fzf           （fzf バイナリを zsh/vendor/fzf/bin へ取得）
+│   ├── setup                 （新しい環境で一式を用意する。何度実行してもよい）
+│   ├── install-fzf           （fzf バイナリを zsh/vendor/fzf/bin へ取得）
+│   ├── install-tools         （zoxide / eza / bat / fd / ripgrep を zsh/vendor/bin へ取得）
+│   └── promote-prompt        （開発版プロンプトを安定版へ反映するスクリプト）
 └── zsh/
+    ├── zshrc                 （~/.zshrc の実体。読み込み順だけを書く）
+    ├── custom/               （ZSH_CUSTOM。*.zsh を oh-my-zsh がファイル名順に自動で読み込む）
+    │   ├── 00-path.zsh       （PATH。最初に読まれるよう 00- を付けている）
+    │   ├── aliases.zsh       （エイリアス・WSL 用の open など）
+    │   ├── git-fzf.zsh       （gsw / ga / gcode / glf）
+    │   ├── jump.zsh          （zoxide: z / zi / c / ci、Ctrl-G / Ctrl-O、cdw、自動 ls）
+    │   ├── options.zsh       （履歴・補完の設定）
+    │   ├── prompt.zsh        （prompt-devswitch.zsh を読み込む入口）
+    │   ├── tools.zsh         （eza / bat / fd を使う設定）
+    │   └── completions/      （install-tools が置く補完ファイル。git 管理外）
+    ├── libexec/
+    │   └── fzf-preview       （fzf のプレビュー。フォルダなら一覧と README、ファイルなら中身）
     ├── prompt.zsh            （安定版プロンプト。通常はこれが使われる）
     ├── prompt.dev.zsh        （開発版プロンプト。テーマ作業中はここを編集する）
-    ├── prompt-devswitch.zsh  （~/.zshrc から source する入口。cd で自動切替）
-    ├── plugins.zsh           （入力補助プラグインの読み込み。~/.zshrc の末尾で source）
+    ├── prompt-devswitch.zsh  （プロンプトの入口。cd で安定版 / 開発版を自動切替）
+    ├── plugins.zsh           （入力補助プラグインの読み込み。zshrc の最後で source）
     └── vendor/               （プラグイン本体 = git submodule）
         ├── zsh-autosuggestions/
         ├── zsh-syntax-highlighting/
         ├── zsh-history-substring-search/
         ├── fzf-tab/
-        └── fzf/
+        ├── fzf/
+        └── bin/              （install-tools が取得するバイナリ。git 管理外）
 ```
 
-## クローン直後のセットアップ
+## セットアップ
+
+oh-my-zsh を入れたうえで（無ければ https://ohmyz.sh の手順で先に入れる）:
 
 ```zsh
-git submodule update --init --recursive   # zsh/vendor/* を取得
-./bin/install-fzf                          # fzf バイナリを取得
+./bin/setup
+exec zsh
 ```
 
-## 導入
+`bin/setup` は次をまとめて行う。何度実行してもよい。
 
-`~/.zshrc` に次の変更を加える。
+1. プラグイン（git submodule）を取得
+2. fzf と CLI ツール（zoxide / eza / bat / fd / ripgrep）を取得（入っていれば飛ばす）
+3. `~/.zshrc` を `zsh/zshrc` へのシンボリックリンクにする
+   （既存の `~/.zshrc` は `~/.zshrc.bak-<日時>` に退避する）
 
-1. oh-my-zsh のテーマを無効化する（プロンプトはこのリポジトリに一本化するため）:
-
-   ```zsh
-   ZSH_THEME=""
-   ```
-
-2. `source $ZSH/oh-my-zsh.sh` の**後**に、このリポジトリの入口ファイルを `source` する:
-
-   ```zsh
-   # dotfiles: プロンプト
-   source "$HOME/Github/personal/dotfiles/zsh/prompt-devswitch.zsh"
-   ```
-
-   自動切替が不要なら、代わりに `zsh/prompt.zsh` を直接 `source` してもよい。
-
-3. `~/.zshrc` の**末尾**（他の zle 関係の設定より後）で入力補助プラグインを `source` する:
-
-   ```zsh
-   # dotfiles: 入力補助プラグイン
-   source "$HOME/Github/personal/dotfiles/zsh/plugins.zsh"
-   ```
-
-   syntax-highlighting は最後に読み込む必要があるため末尾に置く。
+ツールのバージョンを上げるときは `bin/install-tools` の表を書き換えて再実行する。
 
 ## テーマ開発の流れ
 
@@ -71,13 +70,13 @@ git submodule update --init --recursive   # zsh/vendor/* を取得
    `zsh/prompt.zsh`（安定版）へ反映する。差分が表示されるので確認して commit する。
    これで他の場所でも新しい見た目になる。
 
-- `[dev]` マーカが不要なら `~/.zshrc` で `_PROMPT_DEV_MARKER=0` を
-  `source` 前に設定する。
+- `[dev]` マーカが不要なら `zsh/zshrc` の `source $ZSH/oh-my-zsh.sh` より前で `_PROMPT_DEV_MARKER=0` を
+  設定する。
 - `prompt.dev.zsh` は最初は `prompt.zsh` と同一。ここから自由に手を入れる。
 
 ## 入力補助プラグイン（`zsh/plugins.zsh`）
 
-`~/.zshrc` 末尾の 1 行で、次を推奨順に読み込む。本体は `zsh/vendor/*`（submodule）。
+`zsh/zshrc` の最後の 1 行で、次を推奨順に読み込む。本体は `zsh/vendor/*`（submodule）。
 
 | プラグイン | 効果 | 主な操作 |
 |---|---|---|
@@ -85,11 +84,77 @@ git submodule update --init --recursive   # zsh/vendor/* を取得
 | zsh-syntax-highlighting | コマンドラインを色付け（未知コマンドは赤） | — |
 | zsh-history-substring-search | 部分文字列を含む履歴を遡る | 入力途中で `↑` / `↓` |
 | fzf-tab | Tab 補完を fzf のあいまい検索 UI に | `Tab`、`,`/`.` でグループ切替 |
-| fzf | `^R` 履歴 / `^T` ファイル / `Alt-C` cd | 各キー |
+| fzf | `^R` 履歴 / `^T` ファイル / `Alt-C` cd（`^T` / `Alt-C` は fd で探し、プレビュー付き） | 各キー |
 
 - 予測の色などは `zsh/plugins.zsh` の `ZSH_AUTOSUGGEST_*` / `FZF_DEFAULT_OPTS` で調整。
 - fzf のバージョンを上げるときは submodule を更新して `./bin/install-fzf` を再実行。
-- 一時的に無効化したいときは `~/.zshrc` の `source .../plugins.zsh` をコメントアウト。
+- 一時的に無効化したいときは `zsh/zshrc` の `source .../plugins.zsh` をコメントアウト。
+- `cd` / `z` / `code` などの Tab 補完では、候補の中身を右にプレビューする。
+
+## oh-my-zsh の拡張（`zsh/custom/`）
+
+`ZSH_CUSTOM` に置いた `*.zsh` は、oh-my-zsh が compinit とプラグインの後に
+ファイル名順で読み込む。ファイルを足せばそのまま有効になる。
+
+### よく行く場所へ移動する・VS Code で開く（`jump.zsh`）
+
+zoxide は `cd` した場所と回数を覚えていて、名前の一部だけで移動できる。
+fzf で選ぶときは、右にフォルダの中身と README の冒頭が出る。
+
+| 操作 | 動作 |
+|---|---|
+| `z foo` | `foo` を含む、よく行くディレクトリへ移動（`z foo bar` で絞り込み） |
+| `zi [foo]` / `Ctrl-G` | 候補を fzf で選んで移動 |
+| `c [foo]` | 移動して `code .`（引数なしなら今いる場所を開く） |
+| `ci [foo]` / `Ctrl-O` | fzf で選んで移動し、`code .` |
+| `cdw [パス]` | Windows 形式のパス（`C:\...`）へ移動。引数なしならクリップボードから（WSL） |
+
+- `Ctrl-G` / `Ctrl-O` は入力途中でも使える。打ちかけの文字は次のプロンプトに戻る。
+- `cdw` に直接渡すときは `\` が消えないよう引用符で囲む: `cdw 'C:\Users\me'`。
+  ファイルのパスなら、そのファイルのあるフォルダへ移動する。
+- 移動するたびに中身を表示する。項目が 80 を超えるときは件数だけ出す。
+  止めるときは `AUTO_LS=0`、件数の上限は `AUTO_LS_MAX`（`~/.zshrc.local` に書く）。
+
+### git × fzf（`git-fzf.zsh`）
+
+| コマンド | 動作 |
+|---|---|
+| `gsw` | ブランチを選んで切り替える。リモートにしかないブランチも選べる（追跡ブランチを作る） |
+| `ga` | 変更されたファイルを選んで `git add`（`Tab` で複数選択、右に差分） |
+| `gcode` | 変更されたファイルを選んで VS Code で開く |
+| `glf [git log の引数]` | コミット履歴を眺める。右に差分、`Enter` で全体表示、`Ctrl-Y` でハッシュをコピー |
+
+`gsw` と `ga` は oh-my-zsh の git プラグインの短縮形を置き換えている。
+引数を付ければ今までどおり `git switch` / `git add` として動く。
+
+### CLI ツール（`tools.zsh`）
+
+| ツール | 使い方 |
+|---|---|
+| eza | `ls` / `l` / `ll` / `la` を置き換え（`--git` で git の状態列）。`lt` でツリー表示 |
+| bat | 色付き・行番号付きで表示。`cat` は置き換えない |
+| fd | fzf の `Ctrl-T` / `Alt-C` / `**` 補完で使う（`.gitignore` を見て速い） |
+| ripgrep | `rg パターン` で高速に検索 |
+
+アイコンを出したいとき（Nerd Font が必要）は `export EZA_ICONS_AUTO=1`。
+
+### 追加した oh-my-zsh 標準プラグイン
+
+| プラグイン | 主な操作 |
+|---|---|
+| sudo | `Esc` 2 回で、今の行（空なら直前のコマンド）の先頭に `sudo` を付ける |
+| extract | `x foo.tar.gz` のように形式を気にせず展開 |
+| colored-man-pages | man ページに色を付ける |
+| copypath / copyfile | `copypath [パス]` でパス、`copyfile ファイル` で中身をクリップボードへ |
+| npm | npm の補完とエイリアス |
+
+### その他（`aliases.zsh`・`options.zsh`）
+
+- `open [パス|URL]`（WSL）: エクスプローラーや既定のアプリで開く。引数なしなら今の場所
+- `pbcopy` / `pbpaste`: クリップボード（oh-my-zsh の `clipcopy` / `clippaste`）
+- `reload`: `exec zsh` で設定を読み直す
+- 履歴は 10 万件保存し、重複と余分な空白を除く
+- 補完候補を `ls` と同じ色で表示し、グループ名を出す（fzf-tab の `,` / `.` 切替用）
 
 ## メモ
 
