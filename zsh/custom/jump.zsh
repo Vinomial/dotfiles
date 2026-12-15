@@ -12,6 +12,7 @@
 #   cdw [パス]    Windows 形式のパス (C:\...) へ移動。引数なしならクリップボードから (WSL)
 #
 # 移動するたびに中身を表示する (AUTO_LS=0 で止める)。
+# 競技プログラミングの問題フォルダは zoxide に記録しない (下の ZOXIDE_PROBLEM_ROOTS)。
 # zoxide 本体は ./bin/install-tools で zsh/vendor/bin に取得する。
 
 # --- 移動したら中身を表示 ---------------------------------------
@@ -64,7 +65,35 @@ export _ZO_FZF_OPTS="--height=60% --layout=reverse --border --info=inline \
 --bind=ctrl-z:ignore,btab:up,tab:down \
 --preview='fzf-preview {2..}' --preview-window=right,55%"
 
-eval "$(zoxide init zsh)"
+# 記録しない場所: 競技プログラミングの問題フォルダ。
+# ZOXIDE_PROBLEM_ROOTS の下で、そのフォルダかその上の階層に .cpp / .py があれば
+# 問題フォルダとみなす (問題ごとに 100 個以上あり、zi の候補が埋まってしまうため)。
+# 階層の深さがまちまちなので、zoxide の _ZO_EXCLUDE_DIRS (パスのパターン) ではなく、
+# 記録するフックを自前にして判定している。コンテストのフォルダは今までどおり記録する。
+(( ${+ZOXIDE_PROBLEM_ROOTS} )) || typeset -ga ZOXIDE_PROBLEM_ROOTS=(
+    $HOME/Github/personal/competitive-programming/cp-solutions
+)
+
+_jump_is_problem_dir() {
+    local root d
+    for root in $ZOXIDE_PROBLEM_ROOTS; do
+        [[ $PWD == $root/* ]] || continue
+        d=$PWD
+        while [[ $d == $root/* ]]; do
+            local -a src=( $d/*.(cpp|py)(N[1]) )
+            (( $#src )) && return 0
+            d=${d:h}
+        done
+    done
+    return 1
+}
+
+_jump_zoxide_add() {
+    _jump_is_problem_dir || zoxide add -- "$PWD"
+}
+
+eval "$(zoxide init zsh --hook none)"
+(( ${chpwd_functions[(Ie)_jump_zoxide_add]} )) || chpwd_functions+=(_jump_zoxide_add)
 
 c() {
     if (( $# )); then

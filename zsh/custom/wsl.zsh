@@ -6,7 +6,7 @@
 #
 # 時間のかかったコマンド (既定 30 秒以上) が終わると、自動で通知を出す。
 #   NOTIFY_MIN=60        通知する下限の秒数 (0 で止める)
-#   NOTIFY_IGNORE+=(foo) 通知しないコマンド (エディタなど、自分で終えるもの)
+#   NOTIFY_IGNORE+=(foo) 通知しないコマンド (エディタや対話するものなど。パターンも可)
 # 設定は ~/.zshrc.local で変えられる。
 
 [[ -n $WSL_DISTRO_NAME ]] || return 0
@@ -25,9 +25,11 @@ wtab() {
 # --- 時間のかかったコマンドの通知 ----------------------------------
 zmodload zsh/datetime
 : ${NOTIFY_MIN:=30}
+# パターンで書ける (run<-> は run0, run12 などの数字付き)
 (( ${+NOTIFY_IGNORE} )) || typeset -ga NOTIFY_IGNORE=(
     vim nvim vi nano less more man ssh top htop btop watch tail
     tig lazygit claude python python3 node fzf zi ci rgf
+    run 'run<->' runi    # 競技プログラミング: キーボードから入力しながら動かすもの
 )
 
 _notify_preexec() {
@@ -43,8 +45,12 @@ _notify_precmd() {
     (( NOTIFY_MIN > 0 && elapsed >= NOTIFY_MIN )) || return 0
 
     # 先頭の単語 (sudo などの後ろではなく、打った通りの先頭) で除外を判定する
-    local first=${${(z)_notify_cmd}[1]}
-    (( ${NOTIFY_IGNORE[(Ie)$first]} )) && return 0
+    # (1 語だけのときに文字列扱いされて 1 文字目を取らないよう、配列に入れてから取り出す)
+    local -a words=( ${(z)_notify_cmd} )
+    local pat
+    for pat in $NOTIFY_IGNORE; do
+        [[ $words[1] == ${~pat} ]] && return 0
+    done
 
     local took
     if (( $+functions[_prompt_fmt_time] )); then
