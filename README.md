@@ -10,6 +10,7 @@
 
 ```text
 dotfiles/
+├── .github/workflows/check.yml  （push のたびに検査と bin/setup の動作確認）
 ├── .editorconfig             （基本の書式。~/.editorconfig の実体）
 ├── windows/                  （Windows 側のアプリの設定のコピー。bin/win-settings で同期）
 │   ├── vscode/               （keybindings.json と snippets/ の C）
@@ -244,6 +245,14 @@ zsh はコマンドを探すときに PATH の全フォルダを読み、Windows
 - 元に戻すには `~/.zshenv` に `DOTFILES_KEEP_WINDOWS_PATH=1` と書く。
 - PATH は起動の途中で変えないようにしている（変えると全フォルダを読み直すため）。
   PATH に足すものは `zsh/path.zsh` に書く。
+
+## 自動の確認（`.github/workflows/check.yml`）
+
+push や pull request のたびに、GitHub Actions のまっさらな Ubuntu で次を確かめる。
+
+1. `bin/` と `zsh/libexec/` のシェルスクリプトを shellcheck で検査
+2. zsh の設定ファイルの構文チェック（`zsh -n`）
+3. oh-my-zsh を入れて `bin/setup` を実行し、zsh がエラーなしで起動して主な関数が定義されていること
 
 ## メモ
 

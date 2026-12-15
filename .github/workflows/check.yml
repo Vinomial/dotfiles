@@ -1,0 +1,50 @@
+# push や pull request のたびに、設定が壊れていないかを確かめる
+#   1. シェルスクリプトの検査 (shellcheck)
+#   2. zsh の構文チェック
+#   3. まっさらな Ubuntu で bin/setup を実行し、zsh がエラーなしで起動して
+#      主な関数が定義されていること
+name: check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: zsh と shellcheck を入れる
+        run: sudo apt-get update -q && sudo apt-get install -yq zsh shellcheck
+
+      - name: シェルスクリプトの検査
+        run: shellcheck bin/* zsh/libexec/*
+
+      - name: zsh の構文チェック
+        run: |
+          for f in zsh/zshrc zsh/*.zsh zsh/custom/*.zsh; do
+            echo "zsh -n $f"
+            zsh -n "$f"
+          done
+
+      - name: oh-my-zsh を入れる
+        run: sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+
+      - name: bin/setup
+        run: ./bin/setup
+
+      - name: zsh がエラーなしで起動する
+        run: |
+          # 端末が無いときに出る "can't change option: zle" だけは無視する
+          out=$(zsh -i -c 'whence -w z zi c ci gsw ga glf rgf gcl fkill' 2>&1 >/dev/null \
+                | grep -v "can't change option: zle" || true)
+          if [ -n "$out" ]; then
+            echo "起動時のエラー:"
+            echo "$out"
+            exit 1
+          fi
+          zsh -i -c 'whence -w z zi c ci gsw ga glf rgf gcl fkill' 2>/dev/null
