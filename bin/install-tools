@@ -16,8 +16,10 @@ declare -A version=(
     [bat]=0.27.0      # 色付きの cat
     [fd]=10.5.2       # 速い find
     [rg]=16.0.0       # 速い grep (ripgrep)
+    [delta]=0.23.0    # git diff を見やすくする
+    [tldr]=1.9.1      # コマンドの使い方を例で表示 (tealdeer)
 )
-all=(zoxide eza bat fd rg)
+all=(zoxide eza bat fd rg delta tldr)
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 bin_dir="$repo_root/zsh/vendor/bin"
@@ -40,6 +42,11 @@ asset_url() {
         bat)    echo "https://github.com/sharkdp/bat/releases/download/v$v/bat-v$v-$musl.tar.gz" ;;
         fd)     echo "https://github.com/sharkdp/fd/releases/download/v$v/fd-v$v-$musl.tar.gz" ;;
         rg)     echo "https://github.com/BurntSushi/ripgrep/releases/download/$v/ripgrep-$v-$musl.tar.gz" ;;
+        delta)  # aarch64 は gnu 版しか配布されていない
+                local t=$musl; [[ $arch == aarch64 ]] && t="$arch-unknown-linux-gnu"
+                echo "https://github.com/dandavison/delta/releases/download/$v/delta-$v-$t.tar.gz" ;;
+        # tealdeer は tar.gz ではなく実行ファイル単体で配布されている
+        tldr)   echo "https://github.com/tealdeer-rs/tealdeer/releases/download/v$v/tealdeer-linux-$arch-musl" ;;
     esac
 }
 
@@ -61,7 +68,11 @@ install_one() {
     url="$(asset_url "$name")"
     echo "$name $v: $url"
     mkdir -p "$work"
-    curl -fsSL "$url" | tar -xz -C "$work"
+    if [[ $url == *.tar.gz ]]; then
+        curl -fsSL "$url" | tar -xz -C "$work"
+    else
+        curl -fsSL -o "$work/$name" "$url"
+    fi
 
     local bin
     bin="$(find "$work" -type f -name "$name" | head -1)"

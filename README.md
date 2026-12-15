@@ -10,10 +10,13 @@
 
 ```text
 dotfiles/
+├── git/
+│   ├── gitconfig             （git の共通設定。~/.gitconfig から [include] で読み込む）
+│   └── ignore                （どのリポジトリでも無視するファイル。~/.config/git/ignore の実体）
 ├── bin/
 │   ├── setup                 （新しい環境で一式を用意する。何度実行してもよい）
 │   ├── install-fzf           （fzf バイナリを zsh/vendor/fzf/bin へ取得）
-│   ├── install-tools         （zoxide / eza / bat / fd / ripgrep を zsh/vendor/bin へ取得）
+│   ├── install-tools         （zoxide / eza / bat / fd / ripgrep / delta / tldr を zsh/vendor/bin へ取得）
 │   └── promote-prompt        （開発版プロンプトを安定版へ反映するスクリプト）
 └── zsh/
     ├── zshrc                 （~/.zshrc の実体。読み込み順だけを書く）
@@ -27,7 +30,8 @@ dotfiles/
     │   ├── tools.zsh         （eza / bat / fd を使う設定）
     │   └── completions/      （install-tools が置く補完ファイル。git 管理外）
     ├── libexec/
-    │   └── fzf-preview       （fzf のプレビュー。フォルダなら一覧と README、ファイルなら中身）
+    │   ├── fzf-preview       （fzf のプレビュー。フォルダなら一覧と README、ファイルなら中身）
+    │   └── diff-view         （差分を delta で表示。無ければそのまま）
     ├── prompt.zsh            （安定版プロンプト。通常はこれが使われる）
     ├── prompt.dev.zsh        （開発版プロンプト。テーマ作業中はここを編集する）
     ├── prompt-devswitch.zsh  （プロンプトの入口。cd で安定版 / 開発版を自動切替）
@@ -53,9 +57,12 @@ exec zsh
 `bin/setup` は次をまとめて行う。何度実行してもよい。
 
 1. プラグイン（git submodule）を取得
-2. fzf と CLI ツール（zoxide / eza / bat / fd / ripgrep）を取得（入っていれば飛ばす）
-3. `~/.zshrc` を `zsh/zshrc` へのシンボリックリンクにする
-   （既存の `~/.zshrc` は `~/.zshrc.bak-<日時>` に退避する）
+2. fzf と CLI ツール（zoxide / eza / bat / fd / ripgrep / delta / tldr）を取得（入っていれば飛ばす）
+3. 設定ファイルをこのリポジトリへのシンボリックリンクにする
+   （`~/.zshrc` → `zsh/zshrc`、`~/.config/git/ignore` → `git/ignore`。既存のファイルは `<名前>.bak-<日時>` に退避）
+4. `~/.gitconfig` に `[include] path = .../git/gitconfig` を追記
+   （名前・メールアドレス・認証は `~/.gitconfig` に残し、このリポジトリには入れない）
+5. tldr のページを取得
 
 ツールのバージョンを上げるときは `bin/install-tools` の表を書き換えて再実行する。
 
@@ -135,6 +142,8 @@ fzf で選ぶときは、右にフォルダの中身と README の冒頭が出�
 | bat | 色付き・行番号付きで表示。`cat` は置き換えない |
 | fd | fzf の `Ctrl-T` / `Alt-C` / `**` 補完で使う（`.gitignore` を見て速い） |
 | ripgrep | `rg パターン` で高速に検索 |
+| delta | `git diff` / `git show` / `ga` / `glf` の差分表示 |
+| tldr | `tldr tar` のように、コマンドの使い方を例で表示 |
 
 アイコンを出したいとき（Nerd Font が必要）は `export EZA_ICONS_AUTO=1`。
 
@@ -155,6 +164,14 @@ fzf で選ぶときは、右にフォルダの中身と README の冒頭が出�
 - `reload`: `exec zsh` で設定を読み直す
 - 履歴は 10 万件保存し、重複と余分な空白を除く
 - 補完候補を `ls` と同じ色で表示し、グループ名を出す（fzf-tab の `,` / `.` 切替用）
+
+## git（`git/gitconfig`）
+
+- 差分は delta で表示する（行番号付き、`n` / `N` でファイル間を移動）。
+  delta が PATH に無いとき（zsh の外など）は less にフォールバックする。
+- 差分は histogram アルゴリズム、移動しただけの行は別の色、衝突時は共通の祖先も表示。
+- `fetch.prune`、`rebase.autoStash`、`init.defaultBranch = main`。
+- エイリアス: `git st`（短い status）、`git lg`（グラフ付き log）、`git amend`、`git undo`（直前のコミットを取り消して変更は残す）、`git unstage`。
 
 ## メモ
 

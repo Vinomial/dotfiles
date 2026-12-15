@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# 標準入力の差分を表示する。delta があれば delta で (fzf のプレビュー幅に合わせる)、
+# 無ければそのまま出す。git-fzf.zsh のプレビューで使う。
+if command -v delta >/dev/null 2>&1; then
+    exec delta --width "${FZF_PREVIEW_COLUMNS:-${COLUMNS:-120}}"
+else
+    exec cat
+fi

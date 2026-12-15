@@ -45,7 +45,7 @@ gsw() {
     git switch "$branch"
 }
 
-# 変更されたファイルを fzf で選ぶ。選んだもののパス (リポジトリ直下からの相対) を 1 行ずつ出す。
+# 変更されたファイルを fzf で選ぶ (右に差分。新しいファイルは中身)。選んだもののパス (リポジトリ直下からの相対) を 1 行ずつ出す。
 # 引数は fzf のプロンプト。
 _gfzf_pick_changed() {
     local top=$1 prompt=$2
@@ -54,8 +54,8 @@ _gfzf_pick_changed() {
         | sed -E 's/^(..) (.* -> )?/\1\t/' \
         | fzf --multi --delimiter='\t' --prompt="$prompt> " \
             --header='Tab で複数選択' \
-            --preview "cd ${(q)top} && { d=\$(git diff --color=always HEAD -- {2} 2>/dev/null); \
-                       [[ -n \$d ]] && printf "%s\\n" \"\$d\" || fzf-preview {2}; }" \
+            --preview "cd ${(q)top} && if [ -n \"\$(git diff HEAD -- {2} 2>/dev/null | head -c1)\" ]; \
+                       then git diff --color=always HEAD -- {2} | diff-view; else fzf-preview {2}; fi" \
             --preview-window=right,60% \
         | cut -f2
 }
@@ -95,9 +95,9 @@ glf() {
             --format='%C(auto)%h%d %s %C(242)%cr  %an%C(reset)' "$@" \
         | fzf --ansi --no-sort --no-multi --tiebreak=index --prompt='log> ' \
             --header='Enter: 全体を表示  Ctrl-Y: ハッシュをコピーして終了' \
-            --preview "h=\$($hash_of); [[ -n \$h ]] && git show --color=always --stat --patch \$h" \
+            --preview "h=\$($hash_of); [ -n \"\$h\" ] && git show --color=always --stat --patch \$h | diff-view" \
             --preview-window=right,60% \
-            --bind "enter:execute:h=\$($hash_of); [[ -n \$h ]] && git show --color=always \$h | less -R" \
+            --bind "enter:execute:h=\$($hash_of); [ -n \"\$h\" ] && git show \$h" \
             --expect=ctrl-y) || return 0
     # --expect: 1 行目が押したキー、2 行目が選んだ行
     [[ ${out%%$'\n'*} == ctrl-y ]] || return 0

@@ -1,0 +1,42 @@
+# git の共通設定
+#
+# ~/.gitconfig から [include] で読み込む (./bin/setup が追記する)。
+# 名前・メールアドレス・認証の設定は ~/.gitconfig 側に置き、このリポジトリには入れない。
+
+[core]
+	# delta があれば delta で、無ければ less で表示する。
+	# delta は zsh/vendor/bin にあり zsh の外では PATH に無いことがあるので、
+	# そのときも git が壊れないようにしている。
+	pager = "if command -v delta >/dev/null 2>&1; then exec delta; else exec less; fi"
+
+[interactive]
+	# git add -p などの差分表示
+	diffFilter = "if command -v delta >/dev/null 2>&1; then exec delta --color-only; else exec cat; fi"
+
+[delta]
+	navigate = true          # n / N で次 / 前のファイルへ
+	line-numbers = true
+	hyperlinks = false
+
+[diff]
+	algorithm = histogram    # 移動や並べ替えに強い差分
+	colorMoved = default     # 移動しただけの行を別の色で表示
+
+[merge]
+	conflictstyle = diff3    # 衝突時に共通の祖先も表示する
+
+[init]
+	defaultBranch = main
+
+[fetch]
+	prune = true             # リモートで消えたブランチを手元からも消す
+
+[rebase]
+	autoStash = true         # 未コミットの変更があっても rebase できるよう一時退避する
+
+[alias]
+	st = status -sb
+	lg = log --graph --format='%C(auto)%h%d %s %C(242)%cr  %an%C(reset)'
+	amend = commit --amend --no-edit
+	undo = reset --soft HEAD~1
+	unstage = restore --staged

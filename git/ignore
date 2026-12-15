@@ -1,0 +1,15 @@
+# どのリポジトリでも無視するファイル
+# ~/.config/git/ignore はこのファイルへのシンボリックリンク (./bin/setup が作る)
+
+# Claude Code の個人設定
+**/.claude/settings.local.json
+
+# Windows から WSL へコピーしたときに付く付随ファイル
+*:Zone.Identifier
+
+# OS やエディタが作るファイル
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
